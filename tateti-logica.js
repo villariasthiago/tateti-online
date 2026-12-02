@@ -76,6 +76,15 @@
     return res;
   }
 
+  // Variantes de juego:
+  //   'papel'    → clásico de lápiz y papel: se ponen fichas por turno hasta llenar el tablero (nunca se mueven).
+  //   'movil'    → 3 fichas por jugador que después se mueven a una casilla vecina (sin diagonales).
+  //   'diagonal' → igual que 'movil', pero también se puede mover en diagonal.
+  const VARIANTES = ['papel', 'movil', 'diagonal'];
+  function variantePorDefecto(v) { return VARIANTES.indexOf(v) !== -1 ? v : 'movil'; }
+  function fichasDe(v) { return v === 'papel' ? 5 : CONFIG.FICHAS_POR_JUGADOR; }
+  function diagonalesDe(v) { return v === 'diagonal'; }
+
   // Estado inicial. `empieza` es 1 o 2 (quién juega primero).
   // estado = {
   //   tablero: [9 números]  0 = vacía, 1 = jugador 1 (círculo), 2 = jugador 2 (cruz)
@@ -85,8 +94,9 @@
   //   terminada, ganador (0 = nadie), linea (las 3 casillas ganadoras o null),
   //   razon: '' | 'linea' | 'empate' | 'sinJugadas'
   // }
-  function crearEstado(empieza) {
+  function crearEstado(empieza, variante) {
     return {
+      variante: variantePorDefecto(variante),
       tablero: [0, 0, 0, 0, 0, 0, 0, 0, 0],
       turno: empieza === 2 ? 2 : 1,
       colocadas: [0, 0, 0],
@@ -100,6 +110,7 @@
 
   function clonarEstado(e) {
     return {
+      variante: e.variante,
       tablero: e.tablero.slice(),
       turno: e.turno,
       colocadas: e.colocadas.slice(),
@@ -113,7 +124,7 @@
 
   // 'colocar' mientras al jugador le queden fichas por poner; después 'mover'.
   function faseDe(estado, jugador) {
-    return estado.colocadas[jugador] < CONFIG.FICHAS_POR_JUGADOR ? 'colocar' : 'mover';
+    return estado.colocadas[jugador] < fichasDe(estado.variante) ? 'colocar' : 'mover';
   }
 
   // Lista de jugadas legales para el jugador al que le toca.
@@ -127,7 +138,7 @@
     } else {
       for (let de = 0; de < 9; de++) {
         if (t[de] !== j) continue;
-        const vecinas = adyacentes(de);
+        const vecinas = adyacentes(de, diagonalesDe(estado.variante));
         for (let k = 0; k < vecinas.length; k++) {
           if (t[vecinas[k]] === 0) res.push({ tipo: 'mover', de, a: vecinas[k] });
         }
@@ -155,7 +166,7 @@
     return fase === 'mover' &&
       t[jugada.de] === j &&
       t[jugada.a] === 0 &&
-      adyacentes(jugada.de).indexOf(jugada.a) !== -1;
+      adyacentes(jugada.de, diagonalesDe(estado.variante)).indexOf(jugada.a) !== -1;
   }
 
   // Devuelve la línea ganadora de `jugador` ([a,b,c]) o null.
@@ -189,8 +200,9 @@
       e.terminada = true; e.ganador = jugador; e.linea = linea; e.razon = 'linea';
       return e;
     }
-    // 2) ¿Se pasó el límite de movimientos?
-    if (e.movimientos >= CONFIG.MAX_MOVIMIENTOS) {
+    // 2) Papel: tablero lleno = empate. Móvil: ¿se pasó el límite de movimientos?
+    if ((e.variante === 'papel' && e.movimientos >= 9) ||
+        (e.variante !== 'papel' && e.movimientos >= CONFIG.MAX_MOVIMIENTOS)) {
       e.terminada = true; e.razon = 'empate';
       return e;
     }
@@ -323,6 +335,7 @@
       this.enviar = opc.enviar || function () {};
       this.aleatorio = opc.aleatorio || Math.random;
       this.giratorio = !!opc.giratorio;
+      this.variante = variantePorDefecto(opc.variante);
       this.alEvento = opc.alEvento || function () {};
       this.inicial = 1;       // quién empieza la partida actual (alterna en cada revancha)
       this.partida = 1;       // número de partida
@@ -330,7 +343,7 @@
     }
 
     _nuevaPartida() {
-      this.estado = crearEstado(this.inicial);
+      this.estado = crearEstado(this.inicial, this.variante);
       this.rotacion = 0;           // giros de 90° acumulados del tablero (puede ser negativo)
       this.esperandoGiro = false;  // el invitado espera el giro que decide el anfitrión
       this.yoPedi = false;         // pedí revancha
@@ -343,7 +356,7 @@
     enviarConfigInicial() {
       if (this.modo === 'online' && this.esAnfitrion) {
         // giro 0 y n 0 = "configuración inicial de la partida" (todavía no se jugó nada).
-        this.enviar({ tipo: 'config', giratorio: this.giratorio, giro: 0, n: 0 });
+        this.enviar({ tipo: 'config', giratorio: this.giratorio, variante: this.variante, giro: 0, n: 0 });
       }
     }
 
@@ -428,7 +441,9 @@
       // Configuración inicial (giro 0, al comienzo de la partida).
       if (m.giro === 0 && m.n === 0 && this.estado.movimientos === 0) {
         this.giratorio = m.giratorio;
-        this._emitir({ tipo: 'config', giratorio: this.giratorio });
+        this.variante = variantePorDefecto(m.variante);
+        this.estado = crearEstado(this.inicial, this.variante);
+        this._emitir({ tipo: 'config', giratorio: this.giratorio, variante: this.variante });
         return true;
       }
       // Giro después de una jugada: tiene que corresponder a la jugada que estamos esperando.
@@ -475,13 +490,13 @@
     // Foto del estado (para comparar dos sesiones en los tests).
     instantanea() {
       return JSON.stringify({
-        e: this.estado, rot: this.rotacion, ini: this.inicial, p: this.partida, g: this.giratorio,
+        e: this.estado, rot: this.rotacion, ini: this.inicial, p: this.partida, g: this.giratorio, v: this.variante,
       });
     }
   }
 
   return {
-    CONFIG, LINEAS,
+    CONFIG, LINEAS, VARIANTES, fichasDe, diagonalesDe,
     adyacentes, crearEstado, clonarEstado, faseDe, jugadasLegales, jugadaBienFormada,
     esLegal, lineaGanadora, aplicarJugada, evaluar, elegirJugadaIA, Sesion,
   };

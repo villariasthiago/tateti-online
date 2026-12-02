@@ -31,14 +31,18 @@ const CONFIG_3D = {
   GROSOR_BARRA: 15,        // ancho de cada barra de la cruz
 
   // --- Colores [R, G, B] ---
-  COLOR_J1: [60, 220, 120],      // círculo verde
-  COLOR_J2: [240, 72, 72],       // cruz roja
-  COLOR_CELESTE: [70, 215, 255], // casillas a las que se puede mover
-  COLOR_DORADO: [255, 202, 40],  // línea ganadora
-  COLOR_BALDOSA_A: [62, 70, 94],
-  COLOR_BALDOSA_B: [50, 57, 79],
-  COLOR_BASE: [26, 29, 41],
-  COLOR_BASE_INFERIOR: [15, 17, 25],
+  // Jugador 1 = FLOR (rosa), jugador 2 = MARIPOSA (violeta y naranja).
+  COLOR_J1: [255, 105, 170],        // pétalos de la flor
+  COLOR_J1_CENTRO: [255, 205, 60],  // centro de la flor
+  COLOR_J2: [150, 90, 235],         // alas grandes de la mariposa
+  COLOR_J2_ALA2: [255, 150, 70],    // alas chicas / manchas
+  COLOR_J2_CUERPO: [70, 50, 120],   // cuerpo de la mariposa
+  COLOR_CELESTE: [90, 210, 140],    // casillas a las que se puede mover
+  COLOR_DORADO: [255, 190, 40],     // línea ganadora
+  COLOR_BALDOSA_A: [255, 232, 244],
+  COLOR_BALDOSA_B: [220, 230, 255],
+  COLOR_BASE: [198, 178, 240],
+  COLOR_BASE_INFERIOR: [160, 140, 214],
 
   // --- Animaciones ---
   ALTURA_CAIDA: 320,       // desde qué altura caen las fichas al colocarse
@@ -277,9 +281,9 @@ class Escena3D {
   /* -------------------------------- Dibujo -------------------------------- */
 
   _luces(g) {
-    g.ambientLight(105, 110, 128);
-    g.directionalLight(255, 248, 238, -0.35, 0.85, -0.45); // luz principal desde arriba
-    g.directionalLight(80, 100, 160, 0.55, 0.35, 0.6);     // luz de relleno, azulada
+    g.ambientLight(165, 160, 178);
+    g.directionalLight(255, 244, 232, -0.35, 0.85, -0.45); // luz principal desde arriba (cálida)
+    g.directionalLight(120, 130, 190, 0.55, 0.35, 0.6);    // luz de relleno, suave
   }
 
   // Dibuja la escena en `g` (la ventana).
@@ -364,36 +368,88 @@ class Escena3D {
     const PI = Math.PI;
 
     for (const f of this.fichas) {
-      let col;
+      // `mod` transforma cada color de la ficha (resaltado de selección / línea ganadora / picking).
+      let mod;
       if (picking) {
-        col = colorPicking(f.celda);
+        const plano = colorPicking(f.celda);
+        mod = () => plano;
       } else {
-        col = f.jugador === 1 ? C.COLOR_J1 : C.COLOR_J2;
-        if (f.celda === this.seleccion) col = mezclarColor(col, [255, 255, 255], 0.28);
-        if (lineaActiva && this.linea.indexOf(f.celda) !== -1) {
-          col = mezclarColor(C.COLOR_DORADO, [255, 255, 255], 0.22 * pulso);
-        }
+        let blanco = 0, oro = 0;
+        if (f.celda === this.seleccion) blanco = 0.28;
+        if (lineaActiva && this.linea.indexOf(f.celda) !== -1) oro = 0.55 + 0.25 * pulso;
+        mod = (c) => {
+          let r = c;
+          if (blanco) r = mezclarColor(r, [255, 255, 255], blanco);
+          if (oro) r = mezclarColor(r, C.COLOR_DORADO, oro);
+          return r;
+        };
       }
       // y negativa = hacia arriba. La ficha apoyada tiene su base en y = 0.
       const yCentro = -(C.ALTO_FICHA / 2) - f.caida - f.elev - f.salto;
       g.push();
       g.translate(f.x, yCentro, f.z);
-      g.fill(...col);
-      if (f.jugador === 1) {
-        // Círculo: anillo (torus) acostado. Su "grosor" 2*tubo = ALTO_FICHA.
-        g.rotateX(PI / 2);
-        g.torus(C.RADIO_ANILLO, C.ALTO_FICHA / 2, 30, 14);
-      } else {
-        // Cruz: dos barras cruzadas en X, del mismo alto que el anillo.
-        g.push();
-        g.rotateY(PI / 4);
-        g.box(C.LARGO_BARRA, C.ALTO_FICHA, C.GROSOR_BARRA);
-        g.pop();
-        g.push();
-        g.rotateY(-PI / 4);
-        g.box(C.LARGO_BARRA, C.ALTO_FICHA, C.GROSOR_BARRA);
-        g.pop();
-      }
+      if (f.jugador === 1) this._dibujarFlor(g, mod);
+      else this._dibujarMariposa(g, mod, f.celda);
+      g.pop();
+    }
+  }
+
+  // Flor: centro amarillo y 7 pétalos rosas acostados que se abren un poquito hacia arriba.
+  _dibujarFlor(g, mod) {
+    const C = CONFIG_3D;
+    const N = 7, R = 21;
+    g.fill(...mod(C.COLOR_J1));
+    for (let k = 0; k < N; k++) {
+      g.push();
+      g.rotateY((k / N) * Math.PI * 2);
+      g.translate(R, 0, 0);
+      g.rotateZ(-0.18);
+      g.ellipsoid(17, C.ALTO_FICHA / 2.4, 11, 14, 8);
+      g.pop();
+    }
+    g.fill(...mod(mezclarColor(C.COLOR_J1, [255, 255, 255], 0.25)));
+    g.push(); g.translate(0, -2, 0); g.ellipsoid(16, C.ALTO_FICHA / 2.1, 16, 14, 8); g.pop();
+    g.fill(...mod(C.COLOR_J1_CENTRO));
+    g.push(); g.translate(0, -C.ALTO_FICHA / 2.6, 0); g.sphere(11, 14, 10); g.pop();
+  }
+
+  // Mariposa: cuerpo oscuro, 4 alas y antenas. Las alas aletean despacito.
+  _dibujarMariposa(g, mod, celda) {
+    const C = CONFIG_3D;
+    const aleteo = 0.22 + 0.16 * Math.sin(this.reloj * 0.006 + celda * 1.7);
+    const alas = (lado) => {
+      // alas de arriba (grandes)
+      g.push();
+      g.rotateZ(lado * -aleteo);
+      g.translate(lado * 24, 0, -9);
+      g.rotateY(lado * 0.35);
+      g.fill(...mod(C.COLOR_J2));
+      g.ellipsoid(25, 4, 21, 16, 8);
+      g.fill(...mod(C.COLOR_J2_ALA2));
+      g.push(); g.translate(lado * 3, -3, 1); g.ellipsoid(11, 3, 9, 12, 6); g.pop();
+      g.pop();
+      // alas de abajo (más chicas)
+      g.push();
+      g.rotateZ(lado * -aleteo);
+      g.translate(lado * 19, 0, 17);
+      g.rotateY(lado * -0.35);
+      g.fill(...mod(C.COLOR_J2_ALA2));
+      g.ellipsoid(18, 4, 14, 14, 8);
+      g.fill(...mod(C.COLOR_J2));
+      g.push(); g.translate(lado * 2, -3, 1); g.ellipsoid(7, 3, 6, 10, 6); g.pop();
+      g.pop();
+    };
+    alas(1); alas(-1);
+    g.fill(...mod(C.COLOR_J2_CUERPO));
+    g.push(); g.translate(0, -3, 4); g.ellipsoid(5.5, 6, 33, 10, 8); g.pop();
+    g.push(); g.translate(0, -4, -30); g.sphere(7, 10, 8); g.pop();
+    // antenas
+    for (const lado of [-1, 1]) {
+      g.push();
+      g.translate(lado * 7, -4, -39);
+      g.rotateZ(lado * 0.5);
+      g.rotateX(-0.5);
+      g.box(1.8, 1.8, 15);
       g.pop();
     }
   }

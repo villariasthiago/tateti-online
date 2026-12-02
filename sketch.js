@@ -16,6 +16,7 @@ const AJUSTES_UI = {
   AVISO_MS: 2400,           // cuánto dura un aviso corto ("esa casilla está ocupada")
   GIRO_MENU: 0.00011,       // velocidad con la que gira la cámara de fondo en el menú
   CLAVE_GIRATORIO: 'tateti3d.giratorio', // dónde se recuerda la opción de tablero giratorio
+  CLAVE_VARIANTE: 'tateti3d.variante',   // dónde se recuerda el modo de juego elegido
 };
 
 /* ================================ ESTADO ================================ */
@@ -26,7 +27,7 @@ let pg = null;                   // buffer oculto para el picking
 let puntero = null;              // ControlPuntero
 let sesion = null;               // Sesion actual (null si estamos en el menú)
 
-let ajustes = { nivel: 'medio', giratorio: false };
+let ajustes = { nivel: 'medio', giratorio: false, variante: 'movil' };
 let seleccion = -1;              // casilla de la ficha elegida
 let destinos = [];               // casillas a las que puede ir
 let idPartidaUI = 0;             // cambia cada vez que se arranca/abandona una partida (cancela timers viejos)
@@ -69,7 +70,7 @@ function draw() {
   const dt = Math.min(deltaTime || 16, 100);
   if (!sesion) escena.yaw += dt * AJUSTES_UI.GIRO_MENU; // en el menú el tablero gira solito de fondo
   escena.actualizar(dt);
-  clear(); // transparente: se ve el degradé oscuro de la página
+  clear(); // transparente: se ve el fondo claro de la página
   escena.dibujar(window);
 }
 
@@ -97,6 +98,19 @@ function conectarMenu() {
     try { localStorage.setItem(AJUSTES_UI.CLAVE_GIRATORIO, valor ? '1' : '0'); } catch (e) { /* nada */ }
   };
   alCambiarGiro(ajustes.giratorio);
+
+  // Modo de juego (clásico / con movimiento / con diagonales), también se recuerda.
+  try {
+    const v = localStorage.getItem(AJUSTES_UI.CLAVE_VARIANTE);
+    if (L.VARIANTES.indexOf(v) !== -1) ajustes.variante = v;
+  } catch (e) { /* nada */ }
+  const elegirVariante = (v) => {
+    ajustes.variante = v;
+    document.querySelectorAll('.modo').forEach((b) => b.setAttribute('aria-pressed', b.dataset.variante === v ? 'true' : 'false'));
+    try { localStorage.setItem(AJUSTES_UI.CLAVE_VARIANTE, v); } catch (e) { /* nada */ }
+  };
+  elegirVariante(ajustes.variante);
+  document.querySelectorAll('.modo').forEach((b) => b.addEventListener('click', () => elegirVariante(b.dataset.variante)));
   $('chk-giratorio').addEventListener('change', (e) => alCambiarGiro(e.target.checked));
   $('chk-giratorio-online').addEventListener('change', (e) => alCambiarGiro(e.target.checked));
 
@@ -147,6 +161,7 @@ function iniciarPartida(modo, extra) {
     modo: modo,
     miJugador: extra.miJugador || 1,           // en 'ia' el humano siempre es el 1 (círculo verde)
     giratorio: extra.giratorio !== undefined ? extra.giratorio : ajustes.giratorio,
+    variante: extra.variante || ajustes.variante,
     enviar: (m) => Online.enviar(m),
     alEvento: alEventoSesion,
   });
@@ -229,14 +244,14 @@ function manejarToque(celda) {
   if (e.tablero[celda] === jug) {
     if (seleccion === celda) { limpiarSeleccion(); actualizarHUD(); return; } // tocar de nuevo = soltar
     seleccion = celda;
-    destinos = L.adyacentes(celda).filter((a) => e.tablero[a] === 0);
+    destinos = L.adyacentes(celda, L.diagonalesDe(e.variante)).filter((a) => e.tablero[a] === 0);
     escena.setSeleccion(seleccion, destinos);
     if (destinos.length === 0) avisoCorto('Esa ficha está bloqueada. Probá con otra.');
     else actualizarHUD();
   } else if (seleccion >= 0 && destinos.indexOf(celda) !== -1) {
     sesion.jugar({ tipo: 'mover', de: seleccion, a: celda });
   } else if (e.tablero[celda] === 0) {
-    avisoCorto(seleccion < 0 ? 'Primero tocá una ficha tuya.' : 'Solo podés ir a una casilla celeste: al lado, sin diagonales.');
+    avisoCorto(seleccion < 0 ? 'Primero tocá una ficha tuya.' : 'Solo podés ir a una casilla verde: al lado' + (L.diagonalesDe(e.variante) ? '.' : ', sin diagonales.'));
   } else {
     avisoCorto('Esa ficha es del rival. Tocá una tuya.');
   }
@@ -262,20 +277,20 @@ function planificarIA() {
 
 /* =================================== HUD =================================== */
 
-function iconoFicha(jugador) {
-  return jugador === 1
-    ? '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="10" fill="none" stroke="#3cdc78" stroke-width="5"/></svg>'
-    : '<svg viewBox="0 0 32 32"><path d="M7 7L25 25M25 7L7 25" stroke="#f04848" stroke-width="5" stroke-linecap="round"/></svg>';
-}
-const NOMBRE_FICHA = { 1: 'círculo verde', 2: 'cruz roja' };
+const SVG_FLOR = '<svg viewBox="0 0 32 32"><g fill="#ff69aa"><circle cx="16" cy="7" r="5.5"/><circle cx="16" cy="25" r="5.5"/><circle cx="7" cy="16" r="5.5"/><circle cx="25" cy="16" r="5.5"/><circle cx="9.6" cy="9.6" r="5"/><circle cx="22.4" cy="9.6" r="5"/><circle cx="9.6" cy="22.4" r="5"/><circle cx="22.4" cy="22.4" r="5"/></g><circle cx="16" cy="16" r="5" fill="#ffcd3c"/></svg>';
+const SVG_MARIPOSA = '<svg viewBox="0 0 32 32"><ellipse cx="9" cy="10" rx="8" ry="7" fill="#9659eb" transform="rotate(-20 9 10)"/><ellipse cx="23" cy="10" rx="8" ry="7" fill="#9659eb" transform="rotate(20 23 10)"/><ellipse cx="10" cy="23" rx="6" ry="5" fill="#ff9646" transform="rotate(20 10 23)"/><ellipse cx="22" cy="23" rx="6" ry="5" fill="#ff9646" transform="rotate(-20 22 23)"/><rect x="14.6" y="6" width="2.8" height="21" rx="1.4" fill="#463278"/><path d="M15 6C13 3 11 3 10 2M17 6C19 3 21 3 22 2" stroke="#463278" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
+function iconoFicha(jugador) { return jugador === 1 ? SVG_FLOR : SVG_MARIPOSA; }
+const NOMBRE_FICHA = { 1: 'flor 🌸', 2: 'mariposa 🦋' };
+const NOMBRE_VARIANTE = { papel: '📝 Clásico', movil: '🔀 Con movimiento', diagonal: '✨ Con diagonales' };
 
 function textoAyuda(e, jug) {
   if (L.faseDe(e, jug) === 'colocar') {
-    return 'Tocá una casilla vacía para poner tu ficha (te quedan ' + (L.CONFIG.FICHAS_POR_JUGADOR - e.colocadas[jug]) + ').';
+    if (e.variante === 'papel') return 'Tocá una casilla vacía para poner tu ficha.';
+    return 'Tocá una casilla vacía para poner tu ficha (te quedan ' + (L.fichasDe(e.variante) - e.colocadas[jug]) + ').';
   }
   return seleccion >= 0
-    ? 'Ahora tocá una casilla celeste para mover la ficha.'
-    : 'Tocá una ficha tuya y movela a una casilla vacía de al lado (sin diagonales).';
+    ? 'Ahora tocá una casilla verde para mover la ficha.'
+    : 'Tocá una ficha tuya y movela a una casilla vacía de al lado' + (L.diagonalesDe(e.variante) ? ' (también en diagonal).' : ' (sin diagonales).');
 }
 
 function actualizarHUD() {
@@ -305,6 +320,7 @@ function actualizarHUD() {
   if (!timerAyuda) ayuda.textContent = ayudaTxt;
   $('hud-ficha').innerHTML = iconoFicha(jugadorIcono);
   $('hud-rol').innerHTML = rolTxt;
+  $('hud-modo').textContent = NOMBRE_VARIANTE[e.variante] || '';
   $('hud-giro').classList.toggle('oculto', !sesion.giratorio);
   $('hud-giro').textContent = 'Tablero giratorio';
 }
@@ -324,7 +340,7 @@ function mostrarFin() {
   let titulo, texto, mal = false;
   if (e.ganador === 0) {
     titulo = '¡Empate!';
-    texto = 'Pasaron ' + L.CONFIG.MAX_MOVIMIENTOS + ' movimientos sin ganador.';
+    texto = e.variante === 'papel' ? 'Se llenó el tablero sin tres en línea.' : 'Pasaron ' + L.CONFIG.MAX_MOVIMIENTOS + ' movimientos sin ganador.';
   } else if (sesion.modo === 'dos') {
     titulo = '¡Ganó el Jugador ' + e.ganador + '! 🎉';
     texto = e.razon === 'sinJugadas' ? 'El otro se quedó sin jugadas posibles.' : 'Armó 3 en línea.';
@@ -460,7 +476,7 @@ function conectarOnline() {
       case 'conectado':
         if (info.rol === 'anfitrion') {
           iniciarPartida('online', { miJugador: 1, giratorio: ajustes.giratorio });
-          sesion.enviarConfigInicial(); // le cuenta al invitado si hay tablero giratorio
+          sesion.enviarConfigInicial(); // le cuenta al invitado el modo y si hay tablero giratorio
         } else {
           iniciarPartida('online', { miJugador: 2, giratorio: false }); // lo decide el anfitrión
           sesion.saludar();

@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#0e1018">
-  <title>Ta-Te-Ti 3D · 3 fichas</title>
-  <meta name="description" content="Ta-Te-Ti 3D de 3 fichas: colocá, movés y armá tres en línea. Jugá contra la compu, de a dos o en línea.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23151925'/%3E%3Ccircle cx='10' cy='10' r='5' fill='none' stroke='%233cdc78' stroke-width='3'/%3E%3Cpath d='M17 17L27 27M27 17L17 27' stroke='%23f04848' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#f6f0ff">
+  <title>Ta-Te-Ti de flores y mariposas</title>
+  <meta name="description" content="Ta-Te-Ti 3D de flores y mariposas: clásico, con fichas que se mueven o con diagonales. Contra la compu, de a dos o en línea.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fff3fa'/%3E%3Cg fill='%23ff69aa'%3E%3Ccircle cx='10' cy='6' r='3.6'/%3E%3Ccircle cx='10' cy='14' r='3.6'/%3E%3Ccircle cx='6' cy='10' r='3.6'/%3E%3Ccircle cx='14' cy='10' r='3.6'/%3E%3C/g%3E%3Ccircle cx='10' cy='10' r='2.6' fill='%23ffcd3c'/%3E%3Cellipse cx='23' cy='20' rx='5' ry='4' fill='%239659eb' transform='rotate(-25 23 20)'/%3E%3Cellipse cx='22' cy='25' rx='3.6' ry='3' fill='%23ff9646'/%3E%3Crect x='21.6' y='16' width='1.6' height='11' rx='.8' fill='%23463278'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -29,6 +31,7 @@
     </div>
     <div id="hud-inf">
       <span id="hud-conexion" class="chip oculto">Conectado</span>
+      <span id="hud-modo" class="chip modo-chip"></span>
       <span id="hud-giro" class="chip oculto">Tablero giratorio</span>
       <button id="btn-vista" class="btn chico" type="button" title="Volver la cámara a su posición inicial">⟲ Centrar vista</button>
     </div>
@@ -49,12 +52,28 @@
   <!-- Menú principal -->
   <section id="pantalla-menu" class="pantalla">
     <div class="tarjeta">
-      <h1>Ta-Te-Ti 3D</h1>
-      <p class="sub">Tres fichas, un tablero que se mueve. <strong>Pensá antes de mover.</strong></p>
+      <h1>🌸 Ta-Te-Ti 🦋</h1>
+      <p class="sub">Flores contra mariposas. <strong>¿Quién arma tres en línea?</strong></p>
+
+      <p class="etiqueta">Modo de juego</p>
+      <div class="modos" id="modos" role="group" aria-label="Modo de juego">
+        <button type="button" class="modo" data-variante="papel" aria-pressed="false">
+          <span class="ico">📝</span>
+          <span><b>Clásico (el de papel)</b><small>Se ponen fichas de a una hasta llenar el tablero. No se mueven.</small></span>
+        </button>
+        <button type="button" class="modo" data-variante="movil" aria-pressed="true">
+          <span class="ico">🔀</span>
+          <span><b>Con movimiento</b><small>3 fichas cada uno. Después se mueven a una casilla de al lado (sin diagonales).</small></span>
+        </button>
+        <button type="button" class="modo" data-variante="diagonal" aria-pressed="false">
+          <span class="ico">✨</span>
+          <span><b>Con movimiento y diagonales</b><small>Igual, pero las fichas también pueden moverse en diagonal.</small></span>
+        </button>
+      </div>
 
       <div class="columna-botones">
         <button id="btn-ia" class="btn grande primario" type="button">🤖 Contra la compu</button>
-        <button id="btn-dos" class="btn grande" type="button">👥 Dos jugadores (mismo dispositivo)</button>
+        <button id="btn-dos" class="btn grande" type="button">👥 De a dos (mismo dispositivo)</button>
         <button id="btn-online" class="btn grande" type="button">🌐 Jugar online</button>
         <button id="btn-reglas" class="btn" type="button">📖 ¿Cómo se juega?</button>
       </div>
@@ -62,7 +81,7 @@
       <label class="opcion">
         <input type="checkbox" id="chk-giratorio">
         <span><strong>Tablero giratorio</strong><br>
-          <small>Después de cada jugada el tablero gira 90° al azar. Entrena la rotación mental.</small></span>
+          <small>Después de cada jugada el tablero gira 90° al azar.</small></span>
       </label>
     </div>
   </section>
@@ -71,7 +90,7 @@
   <section id="pantalla-ia" class="pantalla oculto">
     <div class="tarjeta">
       <h2>Contra la compu</h2>
-      <p class="sub">Vos jugás con los <strong>círculos verdes</strong>. Elegí la dificultad:</p>
+      <p class="sub">Vos jugás con las <strong>flores</strong> 🌸. Elegí la dificultad:</p>
       <div class="columna-botones">
         <button class="btn grande btn-nivel" data-nivel="facil" type="button">🙂 Fácil <small>(a veces juega sin pensar)</small></button>
         <button class="btn grande btn-nivel" data-nivel="medio" type="button">🤔 Medio <small>(te bloquea y aprovecha errores)</small></button>
@@ -91,7 +110,7 @@
         <div class="dos-columnas">
           <div class="caja">
             <h3>Crear una sala</h3>
-            <p>Vos sos el <strong>Jugador 1</strong> (círculos verdes) y empezás. Te damos un código para pasarle a tu rival.</p>
+            <p>Vos sos el <strong>Jugador 1</strong> (flores 🌸) y empezás. Se juega en el <strong>modo elegido en el menú</strong>. Te damos un código para tu rival.</p>
             <label class="opcion chica">
               <input type="checkbox" id="chk-giratorio-online">
               <span>Tablero giratorio</span>
@@ -100,7 +119,7 @@
           </div>
           <div class="caja">
             <h3>Unirme a una sala</h3>
-            <p>Vas a ser el <strong>Jugador 2</strong> (cruces rojas). Escribí el código que te pasó tu rival.</p>
+            <p>Vas a ser el <strong>Jugador 2</strong> (mariposas 🦋); el modo lo decide quien creó la sala. Escribí el código que te pasó tu rival.</p>
             <input id="input-codigo" class="campo-codigo" type="text" inputmode="text" autocomplete="off"
                    autocapitalize="characters" spellcheck="false" maxlength="4" placeholder="ABCD"
                    aria-label="Código de la sala (4 caracteres)">
@@ -139,13 +158,12 @@
     <div class="tarjeta ancha">
       <h2>¿Cómo se juega?</h2>
       <ol class="reglas">
-        <li><strong>Colocar:</strong> cada jugador tiene <strong>3 fichas</strong>. Las ponen de a una por turno en casillas vacías (tocá la casilla).</li>
-        <li><strong>Mover:</strong> cuando ya están las 6 fichas, en cada turno <strong>tenés que mover</strong> una ficha tuya a una casilla vacía de al lado: <strong>arriba, abajo, izquierda o derecha. No en diagonal.</strong>
-          Tocá tu ficha (se levanta) y después una casilla celeste.</li>
-        <li><strong>Ganar:</strong> armá <strong>3 en línea</strong> (fila, columna o diagonal), incluso al colocar.</li>
-        <li><strong>Empate:</strong> si pasan 40 movimientos sin ganador.</li>
+        <li><strong>Objetivo:</strong> armar <strong>3 en línea</strong> (fila, columna o diagonal) con tus fichas: las <strong>flores</strong> 🌸 (Jugador 1) o las <strong>mariposas</strong> 🦋 (Jugador 2).</li>
+        <li><strong>📝 Clásico:</strong> como en el papel. Cada uno pone una ficha por turno en una casilla vacía. Si se llena el tablero sin línea, es empate.</li>
+        <li><strong>🔀 Con movimiento:</strong> cada jugador tiene <strong>3 fichas</strong>. Primero las ponen de a una; después, en cada turno <strong>tenés que mover</strong> una ficha tuya a una casilla vacía de al lado: arriba, abajo, izquierda o derecha. Tocá tu ficha (se levanta) y después una casilla verde. Empate a los 40 movimientos sin ganador.</li>
+        <li><strong>✨ Con diagonales:</strong> igual que el anterior, pero también podés mover en diagonal.</li>
         <li><strong>Cámara:</strong> arrastrá con el mouse o el dedo para girar la vista. Rueda o pellizco para acercar. Un toque corto es una jugada.</li>
-        <li><strong>Tablero giratorio (opcional):</strong> después de cada jugada el tablero gira 90°. Tenés que volver a ubicarte: ¡entrenamiento mental!</li>
+        <li><strong>Tablero giratorio (opcional):</strong> después de cada jugada el tablero gira 90°. ¡Entrenamiento mental!</li>
       </ol>
       <p class="sub">Las casillas se numeran así: <code>0 1 2 / 3 4 5 / 6 7 8</code></p>
       <button class="btn volver" data-volver="menu" type="button">← Volver</button>
