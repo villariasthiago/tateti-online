@@ -31,12 +31,13 @@ const CONFIG_3D = {
   GROSOR_BARRA: 15,        // ancho de cada barra de la cruz
 
   // --- Colores [R, G, B] ---
-  // Jugador 1 = FLOR (rosa), jugador 2 = MARIPOSA (violeta y naranja).
-  COLOR_J1: [255, 105, 170],        // pétalos de la flor
-  COLOR_J1_CENTRO: [255, 205, 60],  // centro de la flor
-  COLOR_J2: [150, 90, 235],         // alas grandes de la mariposa
-  COLOR_J2_ALA2: [255, 150, 70],    // alas chicas / manchas
-  COLOR_J2_CUERPO: [70, 50, 120],   // cuerpo de la mariposa
+  // Jugador 1 = FLOR, jugador 2 = MARIPOSA. Los colores se eligen entre rosa, amarilla y azul.
+  PALETA: {
+    //            pétalos / alas       centro / alas chicas    cuerpo
+    rosa:     { base: [255, 105, 170], centro: [255, 205, 60],  ala2: [255, 170, 205], cuerpo: [110, 40, 80] },
+    amarilla: { base: [255, 205, 40],  centro: [255, 130, 40],  ala2: [255, 232, 130], cuerpo: [120, 80, 10] },
+    azul:     { base: [50, 125, 240],  centro: [255, 205, 60],  ala2: [120, 195, 255], cuerpo: [30, 50, 110] },
+  },
   COLOR_CELESTE: [90, 210, 140],    // casillas a las que se puede mover
   COLOR_DORADO: [255, 190, 40],     // línea ganadora
   COLOR_BALDOSA_A: [255, 232, 244],
@@ -116,6 +117,7 @@ class Escena3D {
     this.pitch = C.PITCH_INICIAL;
     this.zoom = 1;
 
+    this.colores = { 1: 'rosa', 2: 'azul' }; // color de las flores (1) y de las mariposas (2)
     this.fichas = [];          // fichas visuales: {jugador, celda, x, z, caida, vy, elev}
     this.seleccion = -1;       // casilla de la ficha elegida (o -1)
     this.destinos = [];        // casillas celestes
@@ -398,7 +400,8 @@ class Escena3D {
   _dibujarFlor(g, mod) {
     const C = CONFIG_3D;
     const N = 7, R = 21;
-    g.fill(...mod(C.COLOR_J1));
+    const P = C.PALETA[this.colores[1]] || C.PALETA.rosa;
+    g.fill(...mod(P.base));
     for (let k = 0; k < N; k++) {
       g.push();
       g.rotateY((k / N) * Math.PI * 2);
@@ -407,15 +410,16 @@ class Escena3D {
       g.ellipsoid(17, C.ALTO_FICHA / 2.4, 11, 14, 8);
       g.pop();
     }
-    g.fill(...mod(mezclarColor(C.COLOR_J1, [255, 255, 255], 0.25)));
+    g.fill(...mod(mezclarColor(P.base, [255, 255, 255], 0.25)));
     g.push(); g.translate(0, -2, 0); g.ellipsoid(16, C.ALTO_FICHA / 2.1, 16, 14, 8); g.pop();
-    g.fill(...mod(C.COLOR_J1_CENTRO));
+    g.fill(...mod(P.centro));
     g.push(); g.translate(0, -C.ALTO_FICHA / 2.6, 0); g.sphere(11, 14, 10); g.pop();
   }
 
   // Mariposa: cuerpo oscuro, 4 alas y antenas. Las alas aletean despacito.
   _dibujarMariposa(g, mod, celda) {
     const C = CONFIG_3D;
+    const P = C.PALETA[this.colores[2]] || C.PALETA.azul;
     const aleteo = 0.22 + 0.16 * Math.sin(this.reloj * 0.006 + celda * 1.7);
     const alas = (lado) => {
       // alas de arriba (grandes)
@@ -423,9 +427,9 @@ class Escena3D {
       g.rotateZ(lado * -aleteo);
       g.translate(lado * 24, 0, -9);
       g.rotateY(lado * 0.35);
-      g.fill(...mod(C.COLOR_J2));
+      g.fill(...mod(P.base));
       g.ellipsoid(25, 4, 21, 16, 8);
-      g.fill(...mod(C.COLOR_J2_ALA2));
+      g.fill(...mod(P.ala2));
       g.push(); g.translate(lado * 3, -3, 1); g.ellipsoid(11, 3, 9, 12, 6); g.pop();
       g.pop();
       // alas de abajo (más chicas)
@@ -433,14 +437,14 @@ class Escena3D {
       g.rotateZ(lado * -aleteo);
       g.translate(lado * 19, 0, 17);
       g.rotateY(lado * -0.35);
-      g.fill(...mod(C.COLOR_J2_ALA2));
+      g.fill(...mod(P.ala2));
       g.ellipsoid(18, 4, 14, 14, 8);
-      g.fill(...mod(C.COLOR_J2));
+      g.fill(...mod(P.base));
       g.push(); g.translate(lado * 2, -3, 1); g.ellipsoid(7, 3, 6, 10, 6); g.pop();
       g.pop();
     };
     alas(1); alas(-1);
-    g.fill(...mod(C.COLOR_J2_CUERPO));
+    g.fill(...mod(P.cuerpo));
     g.push(); g.translate(0, -3, 4); g.ellipsoid(5.5, 6, 33, 10, 8); g.pop();
     g.push(); g.translate(0, -4, -30); g.sphere(7, 10, 8); g.pop();
     // antenas

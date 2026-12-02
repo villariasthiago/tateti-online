@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f6f0ff">
   <title>Ta-Te-Ti de flores y mariposas</title>
   <meta name="description" content="Ta-Te-Ti 3D de flores y mariposas: clásico, con fichas que se mueven o con diagonales. Contra la compu, de a dos o en línea.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fff3fa'/%3E%3Cg fill='%23ff69aa'%3E%3Ccircle cx='10' cy='6' r='3.6'/%3E%3Ccircle cx='10' cy='14' r='3.6'/%3E%3Ccircle cx='6' cy='10' r='3.6'/%3E%3Ccircle cx='14' cy='10' r='3.6'/%3E%3C/g%3E%3Ccircle cx='10' cy='10' r='2.6' fill='%23ffcd3c'/%3E%3Cellipse cx='23' cy='20' rx='5' ry='4' fill='%239659eb' transform='rotate(-25 23 20)'/%3E%3Cellipse cx='22' cy='25' rx='3.6' ry='3' fill='%23ff9646'/%3E%3Crect x='21.6' y='16' width='1.6' height='11' rx='.8' fill='%23463278'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fff3fa'/%3E%3Cg fill='%23ff69aa'%3E%3Ccircle cx='10' cy='6' r='3.6'/%3E%3Ccircle cx='10' cy='14' r='3.6'/%3E%3Ccircle cx='6' cy='10' r='3.6'/%3E%3Ccircle cx='14' cy='10' r='3.6'/%3E%3C/g%3E%3Ccircle cx='10' cy='10' r='2.6' fill='%23ffcd3c'/%3E%3Cellipse cx='23' cy='20' rx='5' ry='4' fill='%23327df0' transform='rotate(-25 23 20)'/%3E%3Cellipse cx='22' cy='25' rx='3.6' ry='3' fill='%2378c3ff'/%3E%3Crect x='21.6' y='16' width='1.6' height='11' rx='.8' fill='%231e326e'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
@@ -69,6 +69,23 @@
           <span class="ico">✨</span>
           <span><b>Con movimiento y diagonales</b><small>Igual, pero las fichas también pueden moverse en diagonal.</small></span>
         </button>
+      </div>
+
+      <p class="etiqueta">Mis colores</p>
+      <div class="mis-colores">
+        <div class="fila-color"><span class="prev" id="prev-flor"></span><b>Flores</b>
+          <span class="swatches">
+            <button type="button" class="color" data-tipo="flor" data-color="rosa" aria-label="Flores rosas" title="Rosa"></button>
+            <button type="button" class="color" data-tipo="flor" data-color="amarilla" aria-label="Flores amarillas" title="Amarilla"></button>
+            <button type="button" class="color" data-tipo="flor" data-color="azul" aria-label="Flores azules" title="Azul"></button>
+          </span></div>
+        <div class="fila-color"><span class="prev" id="prev-mariposa"></span><b>Mariposas</b>
+          <span class="swatches">
+            <button type="button" class="color" data-tipo="mariposa" data-color="rosa" aria-label="Mariposas rosas" title="Rosa"></button>
+            <button type="button" class="color" data-tipo="mariposa" data-color="amarilla" aria-label="Mariposas amarillas" title="Amarilla"></button>
+            <button type="button" class="color" data-tipo="mariposa" data-color="azul" aria-label="Mariposas azules" title="Azul"></button>
+          </span></div>
+        <small>Online, el color de tu rival siempre es distinto al tuyo: si coinciden, se cambia solo.</small>
       </div>
 
       <div class="columna-botones">

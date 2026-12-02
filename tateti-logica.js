@@ -76,6 +76,29 @@
     return res;
   }
 
+  // Colores personalizables (solo estos tres). Cada jugador elige el color de SUS flores y de SUS mariposas.
+  const COLORES = ['rosa', 'amarilla', 'azul'];
+  const COLORES_POR_DEFECTO = { flor: 'rosa', mariposa: 'azul' };
+  function colorValido(c, defecto) { return COLORES.indexOf(c) !== -1 ? c : defecto; }
+  function limpiarPref(p) {
+    p = p || {};
+    const flor = colorValido(p.flor, COLORES_POR_DEFECTO.flor);
+    let mariposa = colorValido(p.mariposa, COLORES_POR_DEFECTO.mariposa);
+    if (mariposa === flor) mariposa = COLORES.filter((c) => c !== flor)[0]; // las propias nunca coinciden
+    return { flor, mariposa };
+  }
+  // Colores que se ven en la partida: la flor (jugador 1) usa la preferencia de flor del anfitrión;
+  // la mariposa (jugador 2) la de mariposa del invitado. Si coinciden, la mariposa cambia a otro
+  // color (primero la flor del invitado si sirve, si no el primero libre): siempre se distinguen.
+  function resolverColores(prefJ1, prefJ2) {
+    const a = limpiarPref(prefJ1), b = limpiarPref(prefJ2);
+    let c2 = b.mariposa;
+    if (c2 === a.flor) {
+      c2 = [b.flor].concat(COLORES).filter((c) => c !== a.flor)[0];
+    }
+    return { 1: a.flor, 2: c2 };
+  }
+
   // Variantes de juego:
   //   'papel'    → clásico de lápiz y papel: se ponen fichas por turno hasta llenar el tablero (nunca se mueven).
   //   'movil'    → 3 fichas por jugador que después se mueven a una casilla vecina (sin diagonales).
@@ -336,6 +359,8 @@
       this.aleatorio = opc.aleatorio || Math.random;
       this.giratorio = !!opc.giratorio;
       this.variante = variantePorDefecto(opc.variante);
+      this.prefColores = limpiarPref(opc.colores);      // mis colores elegidos
+      this.colores = resolverColores(this.prefColores, this.prefColores);
       this.alEvento = opc.alEvento || function () {};
       this.inicial = 1;       // quién empieza la partida actual (alterna en cada revancha)
       this.partida = 1;       // número de partida
@@ -356,13 +381,13 @@
     enviarConfigInicial() {
       if (this.modo === 'online' && this.esAnfitrion) {
         // giro 0 y n 0 = "configuración inicial de la partida" (todavía no se jugó nada).
-        this.enviar({ tipo: 'config', giratorio: this.giratorio, variante: this.variante, giro: 0, n: 0 });
+        this.enviar({ tipo: 'config', giratorio: this.giratorio, variante: this.variante, colores: this.colores, giro: 0, n: 0 });
       }
     }
 
     // El invitado saluda al conectarse (así el anfitrión sabe cuándo mandar la config).
     saludar() {
-      if (this.modo === 'online' && !this.esAnfitrion) this.enviar({ tipo: 'hola' });
+      if (this.modo === 'online' && !this.esAnfitrion) this.enviar({ tipo: 'hola', colores: this.prefColores });
     }
 
     // ¿Esta persona puede jugar ahora (en este dispositivo)?
@@ -413,6 +438,8 @@
         case 'hola':
           // Solo tiene sentido responder si la partida todavía no empezó.
           if (!this.esAnfitrion || this.estado.movimientos !== 0) return false;
+          this.colores = resolverColores(this.prefColores, msg.colores);
+          this._emitir({ tipo: 'config', giratorio: this.giratorio, variante: this.variante, colores: this.colores });
           this.enviarConfigInicial();
           return true;
         case 'config': return this._recibirConfig(msg);
@@ -443,7 +470,9 @@
         this.giratorio = m.giratorio;
         this.variante = variantePorDefecto(m.variante);
         this.estado = crearEstado(this.inicial, this.variante);
-        this._emitir({ tipo: 'config', giratorio: this.giratorio, variante: this.variante });
+        const c = m.colores;
+        if (c && COLORES.indexOf(c[1]) !== -1 && COLORES.indexOf(c[2]) !== -1 && c[1] !== c[2]) this.colores = { 1: c[1], 2: c[2] };
+        this._emitir({ tipo: 'config', giratorio: this.giratorio, variante: this.variante, colores: this.colores });
         return true;
       }
       // Giro después de una jugada: tiene que corresponder a la jugada que estamos esperando.
@@ -496,7 +525,7 @@
   }
 
   return {
-    CONFIG, LINEAS, VARIANTES, fichasDe, diagonalesDe,
+    CONFIG, LINEAS, COLORES, COLORES_POR_DEFECTO, limpiarPref, resolverColores, VARIANTES, fichasDe, diagonalesDe,
     adyacentes, crearEstado, clonarEstado, faseDe, jugadasLegales, jugadaBienFormada,
     esLegal, lineaGanadora, aplicarJugada, evaluar, elegirJugadaIA, Sesion,
   };

@@ -257,3 +257,14 @@ code { background: #f3f0fc; padding: 2px 8px; border-radius: 6px; color: var(--p
 .leyenda-fichas { display: flex; gap: 10px; justify-content: center; margin: 0 0 12px; flex-wrap: wrap; }
 .leyenda-fichas span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 6px; border-radius: 999px; background: #faf8ff; border: 2px solid var(--panel-borde); font-weight: 600; font-size: 0.9rem; }
 .leyenda-fichas svg { width: 26px; height: 26px; }
+
+/* ---------------------------- Mis colores ---------------------------- */
+.mis-colores { border: 2px solid var(--panel-borde); border-radius: var(--radio); padding: 8px 12px; margin: 0 0 14px; background: #faf8ff; }
+.fila-color { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.fila-color b { flex: 1; }
+.fila-color .prev svg { display: block; width: 30px; height: 30px; }
+.swatches { display: flex; gap: 8px; }
+.color { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; background: var(--c); box-shadow: 0 0 0 2px var(--panel-borde); cursor: pointer; padding: 0; touch-action: manipulation; }
+.color[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--primario); }
+.color:disabled { opacity: 0.25; cursor: not-allowed; }
+.mis-colores small { display: block; color: var(--texto-suave); font-size: 0.78rem; margin-top: 4px; }

@@ -16,6 +16,7 @@ const AJUSTES_UI = {
   AVISO_MS: 2400,           // cuánto dura un aviso corto ("esa casilla está ocupada")
   GIRO_MENU: 0.00011,       // velocidad con la que gira la cámara de fondo en el menú
   CLAVE_GIRATORIO: 'tateti3d.giratorio', // dónde se recuerda la opción de tablero giratorio
+  CLAVE_COLORES: 'tateti3d.colores',     // mis colores (solo si se juega fuera del Planificador)
   CLAVE_VARIANTE: 'tateti3d.variante',   // dónde se recuerda el modo de juego elegido
 };
 
@@ -27,7 +28,7 @@ let pg = null;                   // buffer oculto para el picking
 let puntero = null;              // ControlPuntero
 let sesion = null;               // Sesion actual (null si estamos en el menú)
 
-let ajustes = { nivel: 'medio', giratorio: false, variante: 'movil' };
+let ajustes = { nivel: 'medio', giratorio: false, variante: 'movil', colores: { flor: 'rosa', mariposa: 'azul' } };
 let seleccion = -1;              // casilla de la ficha elegida
 let destinos = [];               // casillas a las que puede ir
 let idPartidaUI = 0;             // cambia cada vez que se arranca/abandona una partida (cancela timers viejos)
@@ -99,6 +100,8 @@ function conectarMenu() {
   };
   alCambiarGiro(ajustes.giratorio);
 
+  conectarColores();
+
   // Modo de juego (clásico / con movimiento / con diagonales), también se recuerda.
   try {
     const v = localStorage.getItem(AJUSTES_UI.CLAVE_VARIANTE);
@@ -162,9 +165,11 @@ function iniciarPartida(modo, extra) {
     miJugador: extra.miJugador || 1,           // en 'ia' el humano siempre es el 1 (círculo verde)
     giratorio: extra.giratorio !== undefined ? extra.giratorio : ajustes.giratorio,
     variante: extra.variante || ajustes.variante,
+    colores: ajustes.colores,
     enviar: (m) => Online.enviar(m),
     alEvento: alEventoSesion,
   });
+  escena.colores = sesion.colores;
   escena.reiniciar(sesion.estado);
   escena.centrarCamara();
   mostrarPantalla(null);
@@ -209,6 +214,7 @@ function alEventoSesion(ev) {
       actualizarPanelFin();
       break;
     case 'config':
+      if (ev.colores) escena.colores = ev.colores;
       actualizarHUD();
       break;
   }
@@ -277,9 +283,19 @@ function planificarIA() {
 
 /* =================================== HUD =================================== */
 
-const SVG_FLOR = '<svg viewBox="0 0 32 32"><g fill="#ff69aa"><circle cx="16" cy="7" r="5.5"/><circle cx="16" cy="25" r="5.5"/><circle cx="7" cy="16" r="5.5"/><circle cx="25" cy="16" r="5.5"/><circle cx="9.6" cy="9.6" r="5"/><circle cx="22.4" cy="9.6" r="5"/><circle cx="9.6" cy="22.4" r="5"/><circle cx="22.4" cy="22.4" r="5"/></g><circle cx="16" cy="16" r="5" fill="#ffcd3c"/></svg>';
-const SVG_MARIPOSA = '<svg viewBox="0 0 32 32"><ellipse cx="9" cy="10" rx="8" ry="7" fill="#9659eb" transform="rotate(-20 9 10)"/><ellipse cx="23" cy="10" rx="8" ry="7" fill="#9659eb" transform="rotate(20 23 10)"/><ellipse cx="10" cy="23" rx="6" ry="5" fill="#ff9646" transform="rotate(20 10 23)"/><ellipse cx="22" cy="23" rx="6" ry="5" fill="#ff9646" transform="rotate(-20 22 23)"/><rect x="14.6" y="6" width="2.8" height="21" rx="1.4" fill="#463278"/><path d="M15 6C13 3 11 3 10 2M17 6C19 3 21 3 22 2" stroke="#463278" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
-function iconoFicha(jugador) { return jugador === 1 ? SVG_FLOR : SVG_MARIPOSA; }
+const rgb = (c) => 'rgb(' + c.map(Math.round).join(',') + ')';
+function svgFlor(col) {
+  const P = CONFIG_3D.PALETA[col] || CONFIG_3D.PALETA.rosa, f = rgb(P.base);
+  return '<svg viewBox="0 0 32 32"><g fill="' + f + '"><circle cx="16" cy="7" r="5.5"/><circle cx="16" cy="25" r="5.5"/><circle cx="7" cy="16" r="5.5"/><circle cx="25" cy="16" r="5.5"/><circle cx="9.6" cy="9.6" r="5"/><circle cx="22.4" cy="9.6" r="5"/><circle cx="9.6" cy="22.4" r="5"/><circle cx="22.4" cy="22.4" r="5"/></g><circle cx="16" cy="16" r="5" fill="' + rgb(P.centro) + '"/></svg>';
+}
+function svgMariposa(col) {
+  const P = CONFIG_3D.PALETA[col] || CONFIG_3D.PALETA.azul, a = rgb(P.base), b = rgb(P.ala2), c = rgb(P.cuerpo);
+  return '<svg viewBox="0 0 32 32"><ellipse cx="9" cy="10" rx="8" ry="7" fill="' + a + '" transform="rotate(-20 9 10)"/><ellipse cx="23" cy="10" rx="8" ry="7" fill="' + a + '" transform="rotate(20 23 10)"/><ellipse cx="10" cy="23" rx="6" ry="5" fill="' + b + '" transform="rotate(20 10 23)"/><ellipse cx="22" cy="23" rx="6" ry="5" fill="' + b + '" transform="rotate(-20 22 23)"/><rect x="14.6" y="6" width="2.8" height="21" rx="1.4" fill="' + c + '"/><path d="M15 6C13 3 11 3 10 2M17 6C19 3 21 3 22 2" stroke="' + c + '" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
+}
+function iconoFicha(jugador) {
+  const c = (escena && escena.colores) || { 1: 'rosa', 2: 'azul' };
+  return jugador === 1 ? svgFlor(c[1]) : svgMariposa(c[2]);
+}
 const NOMBRE_FICHA = { 1: 'flor 🌸', 2: 'mariposa 🦋' };
 const NOMBRE_VARIANTE = { papel: '📝 Clásico', movil: '🔀 Con movimiento', diagonal: '✨ Con diagonales' };
 
@@ -527,3 +543,44 @@ window.__tateti = {
   centroides: () => escena.centroidesPicking(pg),
   picking: () => ({ ancho: pg.width, alto: pg.height, antialias: pg.drawingContext.getContextAttributes().antialias, densidad: pg.pixelDensity() }),
 };
+
+
+/* ============================ Mis colores ============================ */
+// Cada persona elige el color de SUS flores y de SUS mariposas (rosa, amarilla o azul).
+// Se guardan en el Planificador (por usuario): llegan por la URL (?flor=...&mariposa=...) y, al
+// cambiarlos, se le avisan al Planificador. Fuera del Planificador se guardan en este navegador.
+function conectarColores() {
+  const q = new URLSearchParams(location.search);
+  let pref = null;
+  if (q.get('flor') || q.get('mariposa')) pref = { flor: q.get('flor'), mariposa: q.get('mariposa') };
+  else {
+    try { pref = JSON.parse(localStorage.getItem(AJUSTES_UI.CLAVE_COLORES) || 'null'); } catch (e) { /* nada */ }
+  }
+  ajustes.colores = L.limpiarPref(pref);
+
+  const pintar = () => {
+    const c = ajustes.colores;
+    document.querySelectorAll('.color').forEach((b) => {
+      const tipo = b.dataset.tipo, color = b.dataset.color;
+      b.setAttribute('aria-pressed', c[tipo] === color ? 'true' : 'false');
+      const otro = tipo === 'flor' ? c.mariposa : c.flor;
+      b.disabled = color === otro; // tus flores y tus mariposas nunca tienen el mismo color
+    });
+    if (escena && !sesion) escena.colores = { 1: c.flor, 2: c.mariposa };
+    $('prev-flor').innerHTML = svgFlor(c.flor);
+    $('prev-mariposa').innerHTML = svgMariposa(c.mariposa);
+  };
+  document.querySelectorAll('.color').forEach((b) => {
+    const P = CONFIG_3D.PALETA[b.dataset.color];
+    b.style.setProperty('--c', rgb(P.base));
+    b.addEventListener('click', () => {
+      ajustes.colores = L.limpiarPref(Object.assign({}, ajustes.colores, { [b.dataset.tipo]: b.dataset.color }));
+      try { localStorage.setItem(AJUSTES_UI.CLAVE_COLORES, JSON.stringify(ajustes.colores)); } catch (e) { /* nada */ }
+      try {
+        if (window.parent !== window) window.parent.postMessage({ planner: true, juego: 'tateti', tipo: 'colores', flor: ajustes.colores.flor, mariposa: ajustes.colores.mariposa }, '*');
+      } catch (e) { /* nada */ }
+      pintar();
+    });
+  });
+  pintar();
+}
