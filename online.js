@@ -172,18 +172,19 @@ const Online = (function () {
 
   /* ============================ ANFITRIÓN ============================ */
 
-  function crearSala() {
+  function crearSala(codigoFijo) {
     cerrar();
     if (!hayPeerJS()) {
       avisarError('sin-peerjs', 'No se pudo cargar PeerJS. Revisá tu conexión a internet y recargá la página.');
       return;
     }
     rol = 'anfitrion';
-    intentarCrearSala(0);
+    intentarCrearSala(0, codigoFijo);
   }
 
-  function intentarCrearSala(intento) {
-    codigo = generarCodigo();
+  function intentarCrearSala(intento, fijo) {
+    // fijo: código pedido desde afuera (invitación del planificador). Si no se puede usar, se avisa el error.
+    codigo = fijo || generarCodigo();
     const p = crearPeer(PREFIJO_ID + codigo);
     peer = p;
 
@@ -220,7 +221,7 @@ const Online = (function () {
     p.on('error', function (err) {
       if (peer !== p || cerrando) return;
       const tipo = err && err.type;
-      if (tipo === 'unavailable-id' && intento < REINTENTOS_CODIGO) {
+      if (tipo === 'unavailable-id' && !fijo && intento < REINTENTOS_CODIGO) {
         // Ese código ya estaba en uso en el servidor: probamos con otro.
         try { p.destroy(); } catch (e) { /* nada */ }
         peer = null;

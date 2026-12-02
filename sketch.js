@@ -60,6 +60,7 @@ function setup() {
   conectarMenu();
   conectarOnline();
   mostrarPantalla('pantalla-menu');
+  autoOnlineDesdeURL();
 }
 
 function draw() {
@@ -367,6 +368,30 @@ function mostrarDesconexion() {
 
 /* ============================== Pantalla online ============================== */
 
+/* Invitación desde el Planificador (Thiago & Valentina):
+   ?auto=host&sala=CODIGO → crea la sala con ese código.   ?auto=join&sala=CODIGO → se une a esa sala. */
+function avisarPlanificador(tipo, codigo) {
+  try { if (window.parent !== window) window.parent.postMessage({ planner: true, juego: 'tateti', tipo: tipo, codigo: codigo }, '*'); } catch (e) { /* nada */ }
+}
+
+function autoOnlineDesdeURL() {
+  const q = new URLSearchParams(location.search);
+  const modo = q.get('auto');
+  const cod = Online.normalizarCodigo(q.get('sala') || '');
+  if ((modo !== 'host' && modo !== 'join') || !Online.codigoValido(cod)) return;
+  reiniciarPantallaOnline();
+  mostrarPantalla('pantalla-online');
+  if (modo === 'host') {
+    mostrarPasoOnline('sala');
+    $('codigo-sala').textContent = '····';
+    $('online-sala-estado').textContent = 'Creando la sala...';
+    Online.crearSala(cod);
+  } else {
+    $('input-codigo').value = cod;
+    Online.unirse(cod);
+  }
+}
+
 function mostrarPasoOnline(paso) {
   $('online-inicio').classList.toggle('oculto', paso !== 'inicio');
   $('online-sala').classList.toggle('oculto', paso !== 'sala');
@@ -426,6 +451,7 @@ function conectarOnline() {
         mostrarPasoOnline('sala');
         $('codigo-sala').textContent = info.codigo;
         $('online-sala-estado').textContent = 'Esperando rival...';
+        avisarPlanificador('esperando', info.codigo);
         break;
       case 'conectando':
         mostrarPasoOnline('conectando');
